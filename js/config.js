@@ -3,8 +3,8 @@
    ========================================================================== */
 
 window.KerstConfig = {
-  // Plak hier straks jouw gratis Firebase Realtime Database URL (of via Quizleider -> Online)
-  firebaseDbUrl: "",
+  // Live Firebase Realtime Database URL (Europa - Belgium)
+  firebaseDbUrl: "https://oudjaarsquiz-default-rtdb.europe-west1.firebasedatabase.app",
 
   // Standaard kamercode & Quizleider-pincode
   defaultRoomCode: "NY2027",
