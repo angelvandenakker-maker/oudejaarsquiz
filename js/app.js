@@ -1304,7 +1304,7 @@
               <span>👥 DEELNEMERS (${players.length}) & LIVE ANTWOORDEN</span>
               <div style="display:flex; gap:6px;">
                 <button class="mini-icon-btn" style="width:auto; padding:0 8px;" data-action="seed-demo" title="Voeg 6 test-spelers toe">✨ +6 Demo</button>
-                <button class="mini-icon-btn danger" style="width:auto; padding:0 8px;" data-action="clear-players" title="Wis alle spelers en begin schoon">🧹 Wis</button>
+                <button class="mini-icon-btn danger" style="width:auto; padding:0 10px;" data-action="clear-players" title="Wis alle spelers, antwoorden en punten en begin schoon (vragen blijven staan)">🧹 Reset Spel</button>
               </div>
             </div>
 
@@ -1747,8 +1747,11 @@
         break;
 
       case 'clear-players':
+        if (!window.confirm('Alle deelnemers, antwoorden en punten wissen en schoon opnieuw beginnen?\n\n(Alle 16 vragen en foto\'s blijven gewoon staan!)')) {
+          return;
+        }
         Sync.clearAllPlayersAndAnswers();
-        showToast('🧹 Alle spelers en antwoorden gewist — klaar voor een schone quiz!');
+        showToast('🧹 Spel gereset — alle spelers en punten zijn gewist!');
         break;
 
       case 'kick-player':
