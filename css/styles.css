@@ -2669,6 +2669,66 @@ body.snow-off #snow-canvas { opacity: 0; }
   }
 }
 
+@media (max-width: 720px) {
+  .host-dashboard-shell {
+    padding: 26px 10px 28px;
+    gap: 10px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .host-workspace {
+    overflow-y: visible;
+    flex: none;
+    padding-right: 0;
+  }
+  .host-header-bar {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+  .host-main-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .host-tab-btn {
+    padding: 8px 6px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+  .host-panel {
+    padding: 14px 13px;
+    border-radius: 18px;
+    gap: 12px;
+  }
+  .host-step-btn {
+    padding: 11px 6px;
+    font-size: 11.5px;
+  }
+  .host-q-pills {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .host-q-pill {
+    padding: 9px 4px;
+    font-size: 12px;
+  }
+  .seg-control {
+    flex-wrap: wrap;
+  }
+  .seg-btn {
+    min-width: 90px;
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+  .jury-row {
+    flex-wrap: wrap;
+  }
+  .jury-player-ans {
+    white-space: normal;
+  }
+}
+
 
 /* ==========================================================================
    OUD & NIEUW 2026 -> 2027 COUNTDOWN CLOCK TILES
