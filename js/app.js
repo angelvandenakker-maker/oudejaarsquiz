@@ -1969,6 +1969,9 @@
           showToast('⚠️ Laat minstens 1 vraag in de quiz staan.');
           return;
         }
+        if (!window.confirm('Weet je zeker dat je deze vraag wilt verwijderen?')) {
+          return;
+        }
         const next = qs.filter((x) => x.id !== el.dataset.qid);
         Editor.clearSelection();
         Sync.saveQuestions(next);
@@ -1996,6 +1999,9 @@
         break;
       }
       case 'reset':
+        if (!window.confirm('Weet je zeker dat je wilt resetten naar de standaard 16 vragen?\n\nEigen aanpassingen en zelf geüploade foto\'s worden dan overschreven!')) {
+          return;
+        }
         Sync.resetDefaultQuestions();
         Editor.clearSelection();
         showToast('↺ Standaard 2026 voorbeeldvragen hersteld!');
