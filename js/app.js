@@ -1177,7 +1177,6 @@
           <h1 style="font-family:var(--font-display); font-size:28px; color:var(--gold-light);">Quizleider Toegang</h1>
           <p style="font-size:13.5px; color:var(--silver); line-height:1.5;">
             Voer de Quizleider-PIN in om de regie te starten of vragen toe te voegen.
-            <br/><span style="color:var(--gold);">Standaard PIN: <strong>2026</strong></span> (kun je direct aanpassen)
           </p>
           <input class="player-input pin-input" id="host-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autofocus />
           ${ui.pinError ? `<div style="font-size:13px; color:#ff969b; font-weight:600;">${ui.pinError}</div>` : ''}
@@ -1667,7 +1666,7 @@
           Atmo.playChime('join');
           render();
         } else {
-          ui.pinError = 'Onjuiste PIN-code. Probeer opnieuw (standaard: 2026).';
+          ui.pinError = 'Onjuiste PIN-code. Probeer het opnieuw.';
           render();
         }
         break;
