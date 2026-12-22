@@ -464,6 +464,8 @@ window.KerstSync = (function () {
       draft.juryOverrides = {};
       draft.phase = 'lobby';
       draft.questionIndex = 0;
+      draft.quizStartedAt = null;
+      draft.timerStartedAt = null;
     });
   }
 
