@@ -11,7 +11,9 @@ window.KerstData = {
     { id: 'snowflake', label: 'Sneeuwvlok', img: 'assets/ny-snowflake.jpg' },
     { id: 'owl', label: 'Feestuil', img: 'assets/ny-owl.jpg' },
     { id: 'star', label: 'Sterretje', img: 'assets/ny-star.jpg' },
-    { id: 'rocket', label: 'Vuurpijl', img: 'assets/ny-rocket.jpg' }
+    { id: 'rocket', label: 'Vuurpijl', img: 'assets/ny-rocket.jpg' },
+    { id: 'penguin', label: 'Pinguïn', img: 'assets/ny-penguin.jpg' },
+    { id: 'snowman', label: 'Sneeuwpop', img: 'assets/ny-snowman.jpg' }
   ],
 
   initialPlayers: [
