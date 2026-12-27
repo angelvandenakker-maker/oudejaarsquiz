@@ -1874,8 +1874,8 @@ body.snow-off #snow-canvas { opacity: 0; }
 
 .avatar-picker-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
 }
 
 .avatar-pick-btn {
@@ -1883,7 +1883,7 @@ body.snow-off #snow-canvas { opacity: 0; }
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  padding: 10px 6px;
+  padding: 8px 4px;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.04);
   border: 1.5px solid rgba(255, 255, 255, 0.1);
