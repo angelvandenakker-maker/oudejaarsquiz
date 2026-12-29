@@ -31,6 +31,18 @@ window.KerstAtmosphere = (function () {
 
     resize();
     window.addEventListener('resize', resize);
+    // Unlock Web Audio on first user interaction so TV fanfare plays reliably during casting
+    const unlockAudio = () => {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (_) {}
+    };
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
     requestAnimationFrame(loop);
   }
 
@@ -144,29 +156,67 @@ window.KerstAtmosphere = (function () {
     soundEnabled = !!val;
   }
 
-  function burstConfetti(count = 95) {
+  function burstConfetti(count = 95, originX = null, originY = null) {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const colors = ['#ffe7b3', '#f4c46a', '#e09f3e', '#faf3e0', '#d4a373'];
+    const colors = ['#ffe7b3', '#f4c46a', '#e09f3e', '#faf3e0', '#d4a373', '#ff7b82', '#7be3be'];
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 160 + Math.random() * 340;
+      const speed = 180 + Math.random() * 420;
+      const ox = originX !== null ? w * originX : w * (0.18 + Math.random() * 0.64);
+      const oy = originY !== null ? h * originY : h * 0.28;
       confettiPieces.push({
-        x: w * (0.22 + Math.random() * 0.56),
-        y: h * 0.30,
+        x: ox,
+        y: oy,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 180,
-        size: 5 + Math.random() * 6,
+        vy: Math.sin(angle) * speed - 220,
+        size: 6 + Math.random() * 7,
         rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 8,
+        vRot: (Math.random() - 0.5) * 10,
         color: colors[i % colors.length],
-        life: 1
+        life: 1.25
       });
     }
     // Also launch 3 celebratory golden fireworks!
     spawnGoldenFirework(w, h, w * 0.25, h * 0.24);
     setTimeout(() => spawnGoldenFirework(w, h, w * 0.74, h * 0.22), 260);
     setTimeout(() => spawnGoldenFirework(w, h, w * 0.50, h * 0.18), 520);
+  }
+
+  let celebrationTimers = [];
+  function celebrateWinner() {
+    celebrationTimers.forEach((id) => clearTimeout(id));
+    celebrationTimers = [];
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    // Play drumroll -> grand fanfare + applause
+    playPodiumFanfare();
+
+    // Launch staged fireworks & multi-wave confetti synchronized with the 2.1s winner drop!
+    const schedule = (ms, fn) => {
+      const id = setTimeout(fn, ms);
+      celebrationTimers.push(id);
+    };
+    schedule(550, () => spawnGoldenFirework(w, h, w * 0.78, h * 0.28));
+    schedule(1200, () => spawnGoldenFirework(w, h, w * 0.22, h * 0.26));
+    schedule(2100, () => {
+      burstConfetti(150, 0.5, 0.34);
+      burstConfetti(90, 0.15, 0.45);
+      burstConfetti(90, 0.85, 0.45);
+      spawnGoldenFirework(w, h, w * 0.50, h * 0.16);
+      spawnGoldenFirework(w, h, w * 0.30, h * 0.22);
+      spawnGoldenFirework(w, h, w * 0.70, h * 0.22);
+    });
+    schedule(3100, () => {
+      burstConfetti(110, 0.5, 0.24);
+      spawnGoldenFirework(w, h, w * 0.18, h * 0.18);
+      spawnGoldenFirework(w, h, w * 0.82, h * 0.18);
+    });
+    schedule(4300, () => {
+      spawnGoldenFirework(w, h, w * 0.42, h * 0.19);
+      spawnGoldenFirework(w, h, w * 0.58, h * 0.19);
+    });
   }
 
   function maybeSpawnShootingStar(w, h, dt) {
@@ -343,17 +393,137 @@ window.KerstAtmosphere = (function () {
     requestAnimationFrame(loop);
   }
 
-  function playChime(type = 'soft') {
-    if (!soundEnabled) return;
+  function ensureAudioCtx() {
+    if (!soundEnabled) return null;
     try {
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
+        if (!Ctx) return null;
         audioCtx = new Ctx();
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
 
-      const now = audioCtx.currentTime;
+  function playNoiseBurst(ctx, startTime, duration, freq, qVal, peakGain) {
+    const sampleRate = ctx.sampleRate;
+    const frameCount = Math.max(1, Math.floor(sampleRate * duration));
+    const buffer = ctx.createBuffer(1, frameCount, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frameCount; i++) {
+      data[i] = (Math.random() * 2 - 1);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(freq, startTime);
+    filter.Q.setValueAtTime(qVal, startTime);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(peakGain, startTime + Math.min(0.04, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(startTime);
+    src.stop(startTime + duration + 0.02);
+  }
+
+  function playPodiumFanfare() {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime + 0.04;
+
+      // 1. Exciting snare drumroll building up from 0.0s to 2.05s
+      for (let i = 0; i < 24; i++) {
+        const hitTime = now + i * 0.082;
+        const progress = i / 23;
+        const hitGain = 0.025 + progress * 0.075;
+        playNoiseBurst(ctx, hitTime, 0.065, 1100 + progress * 450, 1.8, hitGain);
+      }
+
+      // Subtle chimes for 3rd place (0.55s) & 2nd place (1.2s)
+      [
+        { t: 0.55, freq: 523.25 },
+        { t: 1.20, freq: 659.25 }
+      ].forEach(({ t, freq }) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + t);
+        g.gain.setValueAtTime(0.0001, now + t);
+        g.gain.exponentialRampToValueAtTime(0.09, now + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.45);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + t);
+        osc.stop(now + t + 0.48);
+      });
+
+      // 2. Festive Brass Trumpet Fanfare at 2.08s: Ta-da-da-DAAAA! (C5 - E5 - G5 - C6)
+      const fanfareNotes = [
+        { t: 2.08, dur: 0.16, freq: 523.25, vol: 0.13 },
+        { t: 2.24, dur: 0.16, freq: 659.25, vol: 0.14 },
+        { t: 2.40, dur: 0.16, freq: 783.99, vol: 0.15 },
+        { t: 2.58, dur: 1.45, freq: 1046.50, vol: 0.18 },
+        // Harmony chord under final note (E5 + G5 + C5)
+        { t: 2.58, dur: 1.40, freq: 783.99, vol: 0.11 },
+        { t: 2.58, dur: 1.40, freq: 659.25, vol: 0.10 },
+        { t: 2.58, dur: 1.40, freq: 523.25, vol: 0.09 }
+      ];
+      fanfareNotes.forEach((n) => {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(n.freq, now + n.t);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2400, now + n.t);
+        gain.gain.setValueAtTime(0.0001, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(n.vol, now + n.t + 0.03);
+        gain.gain.setValueAtTime(n.vol * 0.85, now + n.t + n.dur * 0.65);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.dur);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.dur + 0.05);
+      });
+
+      // 3. Champagne sparkle shimmer + warm cheering applause wash (2.1s - 4.4s)
+      const sparklesNotes = [1046.5, 1318.5, 1567.98, 2093.0, 1567.98, 2093.0];
+      sparklesNotes.forEach((freq, idx) => {
+        const st = now + 2.65 + idx * 0.12;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, st);
+        gain.gain.setValueAtTime(0.0001, st);
+        gain.gain.exponentialRampToValueAtTime(0.065, st + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, st + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(st);
+        osc.stop(st + 0.48);
+      });
+
+      // Warm festive applause shimmer
+      for (let k = 0; k < 10; k++) {
+        playNoiseBurst(ctx, now + 2.15 + k * 0.22, 0.55, 1600 + (k % 3) * 400, 0.9, 0.055);
+      }
+    } catch (_) {}
+  }
+
+  function playChime(type = 'soft') {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
       const chords = {
         soft: [523.25, 659.25],
         join: [587.33, 783.99, 987.77],
@@ -363,15 +533,15 @@ window.KerstAtmosphere = (function () {
       const notes = chords[type] || chords.soft;
 
       notes.forEach((freq, idx) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + idx * 0.08);
         gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
         gain.gain.exponentialRampToValueAtTime(0.075, now + idx * 0.08 + 0.025);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.55);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.start(now + idx * 0.08);
         osc.stop(now + idx * 0.08 + 0.6);
       });
@@ -384,7 +554,9 @@ window.KerstAtmosphere = (function () {
     setVideoDim,
     setSoundEnabled,
     burstConfetti,
+    celebrateWinner,
     spawnGoldenFirework,
+    playPodiumFanfare,
     playChime
   };
 })();
