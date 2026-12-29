@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "rooms": {
+      "$roomCode": {
+        ".read": true,
+        "roomCode": { ".write": true },
+        "gameId": { ".write": true },
+        "meta": { ".write": true },
+        "settings": { ".write": true },
+        "revealedQuestions": { ".write": true },
+        "players": { ".write": true },
+        "juryOverrides": { ".write": true },
+        "questions": { ".write": true },
+        "updatedAt": { ".write": true },
+        "_clock": { ".write": true },
+        "answers": {
+          ".write": "!newData.exists()",
+          "$gameId": {
+            "$qId": {
+              "$playerId": {
+                ".write": "!data.exists() && newData.exists() && $gameId === root.child('rooms').child($roomCode).child('gameId').val() && root.child('rooms').child($roomCode).child('meta').child('phase').val() === 'question' && root.child('rooms').child($roomCode).child('meta').child('questionOpen').val() === true && (!root.child('rooms').child($roomCode).child('settings').child('timerEnabled').val() || !root.child('rooms').child($roomCode).child('meta').child('questionClosesAt').exists() || now <= root.child('rooms').child($roomCode).child('meta').child('questionClosesAt').val())",
+                ".validate": "newData.hasChildren(['value', 'submissionId', 'gameId', 'qId', 'playerId', 'submittedAt']) && newData.child('gameId').val() === $gameId && newData.child('qId').val() === $qId && newData.child('playerId').val() === $playerId"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
