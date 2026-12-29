@@ -488,6 +488,7 @@ window.KerstData = {
   },
 
   levenshtein(a, b) {
+    // Optimal String Alignment (Damerau-Levenshtein): 1 adjacent letter swap = 1 edit
     const m = a.length, n = b.length;
     if (!m) return n;
     if (!n) return m;
@@ -498,62 +499,100 @@ window.KerstData = {
       for (let j = 1; j <= n; j++) {
         const cost = a[i - 1] === b[j - 1] ? 0 : 1;
         dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+        }
       }
     }
     return dp[m][n];
   },
 
+  fuzzyTolerance(normTarget) {
+    const len = normTarget.length;
+    if (len <= 3) return 0;      // e.g. RUR -> exact only (explicit variants in acceptedAnswers)
+    if (len <= 8) return 1;      // e.g. Canada (6), Dokkum (6), Musk (4) -> max 1 edit ("Panama" dist 2 rejected!)
+    return 2;                    // e.g. De Bondgenoten (14), Pijnstiller (11) -> max 2 edits
+  },
+
   checkOpenAnswer(given, acceptedList) {
     const normGiven = window.KerstData.normalize(given);
-    if (!normGiven) return { correct: false, fuzzyApproved: false };
+    if (!normGiven) return { correct: false, fuzzyApproved: false, borderline: false };
 
     const list = Array.isArray(acceptedList) ? acceptedList : [acceptedList];
+    // Pass 1: exact match against any explicitly accepted answer / variant (e.g. "Kanada", "Dokum")
+    for (const acc of list) {
+      const normAcc = window.KerstData.normalize(acc);
+      if (normAcc && normGiven === normAcc) {
+        return { correct: true, fuzzyApproved: false, borderline: false };
+      }
+    }
+
+    // Pass 2: strict typo tolerance (prevents false positives like "Panama" for "Canada")
+    let borderline = false;
     for (const acc of list) {
       const normAcc = window.KerstData.normalize(acc);
       if (!normAcc) continue;
-      if (normGiven === normAcc) {
-        return { correct: true, fuzzyApproved: false };
-      }
       const dist = window.KerstData.levenshtein(normGiven, normAcc);
-      const maxTolerance = normAcc.length >= 10 ? 3 : normAcc.length >= 6 ? 2 : 1;
-      if (dist <= maxTolerance) {
-        return { correct: true, fuzzyApproved: true };
+      const maxTol = window.KerstData.fuzzyTolerance(normAcc);
+      const maxLen = Math.max(normGiven.length, normAcc.length);
+      const ratioOk = maxLen > 0 && (dist / maxLen) <= 0.22;
+      const firstCharOk = normGiven[0] === normAcc[0];
+
+      if (maxTol > 0 && dist <= maxTol && ratioOk && (normAcc.length >= 5 || firstCharOk)) {
+        // For short 5-8 char words with 1 edit, require matching first char OR length >= 6
+        if (normAcc.length <= 5 && !firstCharOk) {
+          borderline = true;
+          continue;
+        }
+        return { correct: true, fuzzyApproved: true, borderline: false };
+      }
+      if (dist <= maxTol + 1 && dist <= 2 && maxLen >= 5) {
+        borderline = true;
       }
     }
-    return { correct: false, fuzzyApproved: false };
+    return { correct: false, fuzzyApproved: false, borderline };
   },
 
   /**
    * Checks a 2-part open question (e.g. Title + Artist):
-   * Returns { matchedCount: 0|1|2, fuzzyApproved: boolean }
+   * Returns { matchedCount: 0|1|2, fuzzyApproved: boolean, borderline: boolean }
    */
   checkPartialOpenAnswer(given, partialParts) {
     const normGiven = window.KerstData.normalize(given);
-    if (!normGiven || !partialParts) return { matchedCount: 0, fuzzyApproved: false };
+    if (!normGiven || !partialParts) return { matchedCount: 0, fuzzyApproved: false, borderline: false };
 
     const matchesGroup = (variants) => {
+      let borderline = false;
       for (const v of variants) {
         const nv = window.KerstData.normalize(v);
         if (!nv) continue;
-        if (normGiven.includes(nv)) return { hit: true, fuzzy: false };
-        // Sliding token window fuzzy match so typos inside a combined "title + artist" answer still count!
-        const words = normGiven.split(' ');
+        if (normGiven.includes(nv)) return { hit: true, fuzzy: false, borderline: false };
+      }
+      const words = normGiven.split(' ');
+      for (const v of variants) {
+        const nv = window.KerstData.normalize(v);
+        if (!nv) continue;
         const vWords = nv.split(' ').length;
+        const tol = window.KerstData.fuzzyTolerance(nv);
         for (let i = 0; i <= Math.max(0, words.length - vWords); i++) {
           const slice = words.slice(i, i + vWords).join(' ');
           const dist = window.KerstData.levenshtein(slice, nv);
-          const tol = nv.length >= 10 ? 3 : nv.length >= 6 ? 2 : 1;
-          if (dist <= tol) return { hit: true, fuzzy: dist > 0 };
+          const maxLen = Math.max(slice.length, nv.length);
+          if (tol > 0 && dist <= tol && (dist / maxLen) <= 0.22) {
+            return { hit: true, fuzzy: dist > 0, borderline: false };
+          }
+          if (dist <= tol + 1 && dist <= 2) borderline = true;
         }
       }
-      return { hit: false, fuzzy: false };
+      return { hit: false, fuzzy: false, borderline };
     };
 
     const a = matchesGroup(partialParts.partA || []);
     const b = matchesGroup(partialParts.partB || []);
     return {
       matchedCount: (a.hit ? 1 : 0) + (b.hit ? 1 : 0),
-      fuzzyApproved: a.fuzzy || b.fuzzy
+      fuzzyApproved: a.fuzzy || b.fuzzy,
+      borderline: (!a.hit && a.borderline) || (!b.hit && b.borderline)
     };
   }
 };
