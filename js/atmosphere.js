@@ -128,9 +128,10 @@ window.KerstAtmosphere = (function () {
   }
 
   function setSnowMode(mode) {
+    const prev = effectMode;
     effectMode = mode;
     document.body.classList.toggle('snow-off', mode === 'off');
-    if (mode !== 'off') {
+    if (mode !== 'off' && (prev !== mode || sparkles.length === 0)) {
       seedSparkles(window.innerWidth, window.innerHeight);
     }
   }
