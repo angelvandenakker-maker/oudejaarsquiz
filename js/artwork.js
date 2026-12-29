@@ -263,6 +263,30 @@ window.KerstArt = {
           <!-- Happy face -->
           <circle cx="52" cy="72" r="3.4" fill="#1b2236"/><circle cx="68" cy="72" r="3.4" fill="#1b2236"/>
           <path d="M53,80 Q60,86 67,80" stroke="#1b2236" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>`,
+      penguin: `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <rect width="120" height="120" fill="#0e1836"/>
+          <ellipse cx="60" cy="74" rx="33" ry="36" fill="#1c2944"/>
+          <ellipse cx="60" cy="82" rx="22" ry="24" fill="#f7f3eb"/>
+          <path d="M32,48 Q60,16 88,48 Z" fill="#c03940"/>
+          <circle cx="60" cy="24" r="6" fill="#ffe7b3"/>
+          <rect x="33" y="84" width="54" height="11" rx="5" fill="#c03940"/>
+          <circle cx="50" cy="60" r="3.8" fill="#1b2236"/><circle cx="70" cy="60" r="3.8" fill="#1b2236"/>
+          <polygon points="54,67 66,67 60,74" fill="#f4a63a"/>
+        </svg>`,
+      snowman: `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <rect width="120" height="120" fill="#0e1836"/>
+          <circle cx="60" cy="96" r="28" fill="#f2f7ff"/>
+          <circle cx="60" cy="60" r="23" fill="#ffffff"/>
+          <rect x="40" y="34" width="40" height="5" rx="2" fill="#1b243b"/>
+          <rect x="46" y="16" width="28" height="20" rx="4" fill="#1b243b"/>
+          <rect x="46" y="29" width="28" height="5" fill="#c03940"/>
+          <rect x="40" y="77" width="40" height="9" rx="4" fill="#c03940"/>
+          <circle cx="52" cy="56" r="3.2" fill="#1b2236"/><circle cx="68" cy="56" r="3.2" fill="#1b2236"/>
+          <polygon points="60,60 76,64 60,67" fill="#e87a24"/>
+          <path d="M52,69 Q60,74 68,69" stroke="#1b2236" stroke-width="2.2" fill="none" stroke-linecap="round"/>
         </svg>`
     };
     return svgs[id] || svgs.star;
