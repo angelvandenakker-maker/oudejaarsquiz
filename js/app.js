@@ -41,6 +41,7 @@
     lastPlayerViewKey: null,
     lastRenderedRole: null,
     lastRenderedHtml: null,
+    lastTvStageKey: null,
     submittingKey: null,
     closedRejection: null,    // { gameId, qId, reason }
     recoveredConfirmedKey: null, // `${gameId}:${qId}` if recovered via lost-ACK check
@@ -608,11 +609,19 @@
     const hmEl = document.getElementById('live-clock-hm');
     const secEl = document.getElementById('live-clock-sec');
     const topEl = document.getElementById('topbar-clock');
+    const elapsedEl = document.getElementById('topbar-elapsed');
     const nowPillEl = document.getElementById('countdown-now-time');
-    if (hmEl) hmEl.textContent = `${hh}:${mm}`;
-    if (secEl) secEl.textContent = `:${ss}`;
-    if (topEl) topEl.textContent = `${hh}:${mm}`;
-    if (nowPillEl) nowPillEl.textContent = `${hh}:${mm}:${ss}`;
+    const hmText = `${hh}:${mm}`;
+    const secText = `:${ss}`;
+    const hmsText = `${hh}:${mm}:${ss}`;
+    if (hmEl && hmEl.textContent !== hmText) hmEl.textContent = hmText;
+    if (secEl && secEl.textContent !== secText) secEl.textContent = secText;
+    if (topEl && topEl.textContent !== hmText) topEl.textContent = hmText;
+    if (elapsedEl) {
+      const nextElapsed = `⏱️ ${formatDuration(getElapsedQuizSec())} / 30:00`;
+      if (elapsedEl.textContent !== nextElapsed) elapsedEl.textContent = nextElapsed;
+    }
+    if (nowPillEl && nowPillEl.textContent !== hmsText) nowPillEl.textContent = hmsText;
 
     // Live Countdown to New Year
     const cdDays = document.getElementById('cd-days');
@@ -862,7 +871,7 @@
                 </div>
               </div>
             ` : `
-              <div class="players-ornament-grid">
+              <div class="players-ornament-grid ${players.length > 6 ? 'is-many-players' : ''}">
                 ${players.map((p, i) => `
                   <div class="player-ornament" style="animation-delay:${i * 0.05}s">
                     ${avatarHTML(p.avatar)}
@@ -895,9 +904,14 @@
       const icons = ['🥂', '⭐', '🎆', '🎉'];
       const letters = ['A', 'B', 'C', 'D'];
 
+      const hasMcPhotoOpts = q.type === 'mc' && Array.isArray(q.optionImages) && q.optionImages.some(Boolean);
+      const qCardExtraClass = q.type === 'mc'
+        ? (hasMcPhotoOpts ? 'has-mc-photos' : 'has-mc')
+        : 'has-open-approx';
+
       body = `
         <div class="question-layout">
-          <div class="glass-card question-main-card">
+          <div class="glass-card question-main-card ${qCardExtraClass}">
             <div class="question-top-row">
               <div class="question-badges">
                 <span class="meta-pill gold">Vraag ${(room.questionIndex || 0) + 1} / ${qs.length}</span>
@@ -1034,7 +1048,7 @@
 
       const revealImgSrc = q.revealImage || (q.mediaType === 'photo' ? q.mediaUrl : '');
       body = `
-        <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="tv-reveal-layout ${approxHTML ? 'has-approx-scale' : ''} ${results.length > 6 ? 'is-many-players' : ''}">
           <div class="reveal-answer-banner">
             <div class="reveal-answer-body">
               <div class="reveal-answer-label">✨ Het juiste antwoord · Vraag ${(room.questionIndex || 0) + 1}</div>
@@ -1050,7 +1064,7 @@
 
           ${approxHTML}
 
-          <div class="qscore-grid">
+          <div class="qscore-grid ${results.length > 6 ? 'is-many-players' : ''}">
             ${results.map((r) => `
               <div class="qscore-card ${r.isCorrect ? 'is-correct' : 'is-wrong'}">
                 ${avatarHTML(r.player.avatar, 'md')}
@@ -1090,7 +1104,7 @@
                 <h1 class="lobby-title">Algemeen Klassement</h1>
               </div>
             </div>
-            <div class="leaderboard-list">
+            <div class="leaderboard-list ${board.length > 6 ? 'is-many-players' : ''}">
               ${board.map((p) => {
                 const rank = p.rank || 1;
                 const pct = Math.max(12, Math.round((p.total / maxScore) * 100));
@@ -1185,8 +1199,12 @@
       `;
     }
 
+    const stageKey = `${phase}:${room?.questionIndex || 0}:${room?.gameId || ''}`;
+    const shouldAnimateBody = ui.lastTvStageKey !== stageKey;
+    ui.lastTvStageKey = stageKey;
+
     return `
-      <div class="tv-fullscreen-shell">
+      <div class="tv-fullscreen-shell tv-phase-${escapeAttr(phase)}">
         ${phase !== 'standby' ? `
           <header class="tv-topbar">
             <div class="tv-brand">
@@ -1198,22 +1216,26 @@
             </div>
             <div class="tv-meta-pills">
               <span class="meta-pill gold">${scoreLabel}</span>
-              <span class="meta-pill tabular">⏱️ ${formatDuration(getElapsedQuizSec())} / 30:00</span>
+              <span class="meta-pill tabular" id="topbar-elapsed">⏱️ 00:00 / 30:00</span>
               <span class="meta-pill tabular" id="topbar-clock">20:15</span>
+              <button class="tv-topbar-btn" data-action="toggle-fullscreen" title="Volledig scherm">⛶</button>
+              <button class="tv-topbar-btn" data-action="enter-role" data-role="home" title="Terug naar startscherm">← Start</button>
             </div>
           </header>
         ` : ''}
-        <div class="tv-screen-body">${body}</div>
+        <div class="tv-screen-body ${shouldAnimateBody ? 'tv-anim-in' : ''}">${body}</div>
       </div>
 
-      <div class="tv-corner-exit">
-        <button class="btn-glass" style="padding:7px 13px; font-size:12px;" data-action="toggle-fullscreen">
-          ⛶ Volledig scherm
-        </button>
-        <button class="btn-glass" style="padding:7px 13px; font-size:12px;" data-action="enter-role" data-role="home">
-          ← Startscherm
-        </button>
-      </div>
+      ${phase === 'standby' ? `
+        <div class="tv-corner-exit">
+          <button class="btn-glass" style="padding:7px 13px; font-size:12px;" data-action="toggle-fullscreen">
+            ⛶ Volledig scherm
+          </button>
+          <button class="btn-glass" style="padding:7px 13px; font-size:12px;" data-action="enter-role" data-role="home">
+            ← Startscherm
+          </button>
+        </div>
+      ` : ''}
     `;
   }
 
