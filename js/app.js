@@ -1135,35 +1135,35 @@
       const winnerTitle = place1.length === 0
         ? 'Gelukkig Nieuwjaar!'
         : place1.length === 1
-          ? `Gefeliciteerd, ${escapeHtml(place1[0].name)}!`
-          : `Gedeelde 1e plaats: ${place1.map((p) => escapeHtml(p.name)).join(' & ')}!`;
+          ? `🏆 ${escapeHtml(place1[0].name)} wint de Oudejaarsquiz! 🎉`
+          : `🏆 Gedeelde 1e plaats: ${place1.map((p) => escapeHtml(p.name)).join(' & ')}! 🎉`;
 
       const renderPodiumBucket = (group, placeNum, avatarSize, isFirst) => {
         if (!group.length) return '';
         const tied = group.length > 1;
         return `
-          <div class="podium-col place-${placeNum}">
-            ${isFirst ? '<div class="podium-crown">👑</div>' : ''}
-            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <div class="podium-col place-${placeNum} ${isFirst ? 'is-winner-col' : ''}">
+            ${isFirst ? '<div class="podium-spotlight-glow" aria-hidden="true"></div><div class="podium-crown">👑</div>' : ''}
+            <div class="podium-avatars-row">
               ${group.map((p) => avatarHTML(p.avatar, tied ? 'sm' : avatarSize)).join('')}
             </div>
-            <div style="font-weight:${isFirst ? 800 : 700}; font-size:${isFirst ? (tied ? '17px' : '21px') : '16px'}; color:${isFirst ? 'var(--gold-light)' : 'var(--cream)'}; text-align:center;">
+            <div class="podium-player-name ${isFirst ? 'is-first' : ''}">
               ${group.map((p) => escapeHtml(p.name)).join(' & ')}
             </div>
             <div class="podium-block">
               <div class="podium-rank-num">${placeNum}</div>
               ${tied ? `<div style="font-size:11px; color:var(--gold-light); font-weight:700;">gedeelde ${placeNum}e</div>` : ''}
-              <div class="tabular" style="font-weight:${isFirst ? 800 : 700}; font-size:${isFirst ? '19px' : '15px'}; color:${isFirst ? 'var(--gold-light)' : 'var(--cream)'};">${group[0].total} pt</div>
+              <div class="tabular podium-pts ${isFirst ? 'is-first' : ''}">${group[0].total} pt</div>
             </div>
           </div>
         `;
       };
 
       body = `
-        <div class="podium-stage">
-          <div style="text-align:center;">
-            <span class="meta-pill gold">✨ De Grote Oudejaarsquiz · De Winnaars ✨</span>
-            <h1 class="lobby-title" style="margin-top:8px; font-size:clamp(28px, 3.2vw, 44px);">
+        <div class="podium-stage podium-celebrate">
+          <div class="podium-hero-header">
+            <span class="meta-pill gold podium-kicker">✨ De Grote Oudejaarsquiz · De Winnaar(s) ✨</span>
+            <h1 class="podium-winner-headline">
               ${winnerTitle}
             </h1>
           </div>
@@ -1172,6 +1172,12 @@
             ${renderPodiumBucket(place2, 2, 'md', false)}
             ${renderPodiumBucket(place1, 1, 'lg', true)}
             ${renderPodiumBucket(place3, 3, 'md', false)}
+          </div>
+
+          <div class="podium-replay-bar">
+            <button class="btn-glass podium-fanfare-btn" data-action="replay-fanfare">
+              🎺 Speel fanfare &amp; confetti opnieuw
+            </button>
           </div>
         </div>
       `;
@@ -2162,8 +2168,7 @@
       if (room.phase === 'question') Atmo.playChime('soft');
       if (room.phase === 'reveal') Atmo.playChime('reveal');
       if (room.phase === 'podium') {
-        Atmo.playChime('podium');
-        Atmo.burstConfetti(120);
+        Atmo.celebrateWinner();
       }
     }
     ui.lastPhase = room.phase;
@@ -2774,6 +2779,17 @@
         const pending = loadPending(gid, q.id);
         if (!pending) return;
         await submitPlayerAnswerFlow(q, pending.value, pending.displayText);
+        break;
+      }
+
+      case 'replay-fanfare': {
+        Atmo.celebrateWinner();
+        const stage = document.querySelector('.podium-stage');
+        if (stage) {
+          stage.classList.remove('podium-celebrate');
+          void stage.offsetWidth;
+          stage.classList.add('podium-celebrate');
+        }
         break;
       }
 
