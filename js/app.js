@@ -39,6 +39,8 @@
 
     // Non-destructive player rendering & delivery tracking
     lastPlayerViewKey: null,
+    lastRenderedRole: null,
+    lastRenderedHtml: null,
     submittingKey: null,
     closedRejection: null,    // { gameId, qId, reason }
     recoveredConfirmedKey: null, // `${gameId}:${qId}` if recovered via lost-ACK check
@@ -2160,9 +2162,18 @@
     }
 
     ui.lastPlayerViewKey = null;
-    if (ui.role === 'home') root.innerHTML = renderHomePortal();
-    else if (ui.role === 'tv') root.innerHTML = renderTVScreen();
-    else if (ui.role === 'host') root.innerHTML = renderHostDashboard();
+    let nextHtml = '';
+    if (ui.role === 'home') nextHtml = renderHomePortal();
+    else if (ui.role === 'tv') nextHtml = renderTVScreen();
+    else if (ui.role === 'host') nextHtml = renderHostDashboard();
+
+    if (!force && ui.lastRenderedRole === ui.role && ui.lastRenderedHtml === nextHtml && root.children.length > 0) {
+      updateClockDOM();
+      return;
+    }
+    ui.lastRenderedRole = ui.role;
+    ui.lastRenderedHtml = nextHtml;
+    root.innerHTML = nextHtml;
 
     // Bind Editor file upload & JSON import inputs (Host Editor tab)
     const photoInput = document.getElementById('ed-photo-file');
