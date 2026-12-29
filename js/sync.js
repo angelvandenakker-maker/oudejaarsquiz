@@ -29,6 +29,7 @@ window.KerstSync = (function () {
   let connectionListeners = [];
   let rawRoomState = null;
   let currentRoomState = null;
+  let lastCommittedFingerprint = '';
   let hasServerSnapshot = false;
   let logs = [];
 
@@ -335,9 +336,31 @@ window.KerstSync = (function () {
     return obj;
   }
 
+  function stateFingerprint(st) {
+    if (!st) return '';
+    // Exclude volatile updatedAt timestamp so identical server snapshots never trigger pointless re-renders
+    return JSON.stringify({
+      roomCode: st.roomCode,
+      gameId: st.gameId,
+      meta: st.meta,
+      settings: st.settings,
+      revealedQuestions: st.revealedQuestions,
+      players: st.players,
+      answers: st.answers,
+      juryOverrides: st.juryOverrides,
+      questions: st.questions
+    });
+  }
+
   function commitRawState(nextRaw, source) {
     rawRoomState = nextRaw && typeof nextRaw === 'object' ? nextRaw : { roomCode };
-    currentRoomState = normalizeRemoteState(rawRoomState);
+    const nextNormalized = normalizeRemoteState(rawRoomState);
+    const nextFp = stateFingerprint(nextNormalized);
+    currentRoomState = nextNormalized;
+    if (nextFp === lastCommittedFingerprint) {
+      return; // Nothing actually changed -> skip storage write & DOM re-render (prevents TV/Host flicker!)
+    }
+    lastCommittedFingerprint = nextFp;
     safeSetStorage(roomStorageKey(roomCode), JSON.stringify(currentRoomState));
     logEvent('state_commit', {
       source,
@@ -539,6 +562,7 @@ window.KerstSync = (function () {
     }
     pollInFlight = false;
     hasServerSnapshot = false;
+    lastCommittedFingerprint = '';
   }
 
   function startFirebaseSSE() {
